@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toronto City Projects Mapper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"
+      integrity="sha512-gc3xjCmIy673V6MyOag1U9mCtdstibvoGMLUPqqzLJJhGBcZC/DeXFCGRysO47pBT/ssZpodjeQsNO1A/JKZcg=="
+      crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+      /* Base Leaflet container height */
+      .leaflet-container {
+        height: 100%;
+        width: 100%;
+      }
+      /* Custom cursor for adding landmarks */
+      .leaflet-container.crosshair-cursor-enabled {
+        cursor: crosshair !important;
+      }
+
+      /* --- Leaflet Draw CSS Overrides for Modern Look & Feel --- */
+
+      /* Make toolbar buttons larger and style them */
+      .leaflet-draw-toolbar a {
+        background-color: #2563eb !important; /* Tailwind blue-600 */
+        border-radius: 6px !important;
+        height: 40px !important;
+        width: 40px !important;
+        line-height: 40px !important;
+        border: none !important; /* Override leaflet border */
+        transition: background-color 0.2s ease;
+      }
+      
+      .leaflet-draw-toolbar a:hover {
+        background-color: #1d4ed8 !important; /* Tailwind blue-700 */
+      }
+      
+      /* Remove the default sprite sheet and set custom icons */
+      .leaflet-draw-toolbar a {
+        background-image: none !important;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 55%;
+      }
+      
+      /* New, distinct SVG icons for drawing tools */
+      .leaflet-draw-draw-polygon {
+        background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDJsMTAgNy41TDE3IDIySDdMMiA5LjV6Ij48L3BhdGg+PC9zdmc+") !important;
+      }
+      .leaflet-draw-draw-polyline {
+        background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZWRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgMTJoMmwzLTkgNCAxOCAzLTloMiI+PC9wYXRoPjwvc3ZnPg==") !important;
+      }
+      .leaflet-draw-draw-marker {
+        background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIxIDEwYzAgNy05IDEzLTkgMTNzLTktNi05LTEzYTkgOSAwIDAgMSAxOCAwWiI+PC9wYXRoPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTAiIHI9IjMiPjwvY2lyY2xlPjwvc3ZnPg==") !important;
+      }
+
+      /* Style for action buttons (Save, Cancel) */
+      .leaflet-draw-actions a {
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 6px !important;
+        background-color: #4b5563 !important; /* gray-600 */
+        color: white !important;
+        height: 36px !important;
+        line-height: 36px !important;
+        padding: 0 16px;
+        transition: background-color 0.2s ease;
+        margin: 4px !important;
+      }
+
+      .leaflet-draw-actions a:hover {
+        background-color: #374151 !important; /* gray-700 */
+      }
+
+      /* Make drawing vertices clearly visible to allow closing polygons */
+      .leaflet-editing-icon, .leaflet-vertex-icon {
+        width: 12px !important;
+        height: 12px !important;
+        margin-top: -6px !important;
+        margin-left: -6px !important;
+        border-radius: 50%;
+        background-color: #ffffff;
+        border: 2px solid #2563eb; /* blue-600 */
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+      }
+      
+      /* Style the tooltip that appears while drawing for better UX */
+      .leaflet-draw-tooltip {
+        background-color: rgba(0, 0, 0, 0.8);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-family: sans-serif;
+        font-size: 12px;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.1.1/",
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
+    "vite": "https://aistudiocdn.com/vite@^7.1.7",
+    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.0.3",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.544.0",
+    "react-leaflet": "https://aistudiocdn.com/react-leaflet@^5.0.0",
+    "uuid": "https://aistudiocdn.com/uuid@^13.0.0",
+    "geojson": "https://aistudiocdn.com/geojson@^0.5.0",
+    "html2canvas": "https://aistudiocdn.com/html2canvas@^1.4.1",
+    "jspdf": "https://aistudiocdn.com/jspdf@^3.0.3",
+    "leaflet": "https://aistudiocdn.com/leaflet@^1.9.4",
+    "react-leaflet-draw": "https://aistudiocdn.com/react-leaflet-draw@^0.21.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-gray-100">
+    <div id="root"></div>
+    <script type="module" src="/src/index.tsx"></script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

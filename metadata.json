@@ -1,0 +1,5 @@
+{
+  "name": "Toronto City Projects Mapper",
+  "description": "An interactive map application to visualize, manage, and share City of Toronto projects. Users can draw project areas, add details like timelines and descriptions, and mark important landmarks. The map can be exported for reports and presentations.",
+  "requestFramePermissions": []
+}
